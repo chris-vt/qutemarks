@@ -22,35 +22,37 @@ A lightning-fast, local-first bookmark manager designed as a companion for quteb
 
 ## Installation (NixOS / Home Manager)
 
-Because `qutemarks` is packaged as a Nix flake, you can easily add it to your declarative system configuration.
+Because `qutemarks` is packaged as a Nix flake with a built-in NixOS module, you can easily add it to your declarative system configuration.
 
 1. Add the repository to your flake `inputs`:
 ```nix
 inputs = {
   # ... your other inputs
-  qutemarks.url = "github:chris-vt/qutemarks"; # Update if your github handle differs
+  qutemarks.url = "github:chris-vt/qutemarks";
 };
 ```
 
-2. Add the package to your system packages and configure a background user service:
+2. Import the module and enable the service:
 ```nix
-{ config, pkgs, inputs, ... }: {
-  environment.systemPackages = [
-    inputs.qutemarks.packages.${pkgs.system}.default
+{ inputs, ... }: {
+  imports = [
+    inputs.qutemarks.nixosModules.default
   ];
 
-  # Autolaunch qutemarks in the background
-  systemd.user.services.qutemarks = {
-    description = "Qutemarks background service for qutebrowser";
-    wantedBy = [ "graphical-session.target" ];
-    partOf = [ "graphical-session.target" ];
-    serviceConfig = {
-      ExecStart = "${inputs.qutemarks.packages.${pkgs.system}.default}/bin/qutemarks";
-      Restart = "on-failure";
-      RestartSec = 5;
-    };
-  };
+  # Enables the package and configures the systemd user service
+  services.qutemarks.enable = true;
 }
+```
+
+### Storage & Configuration
+
+By default, `qutemarks` stores its SQLite database at:
+```
+~/.qutemarks/bookmarks.db
+```
+The directory and database file are created automatically on first run. If you wish to override the database path, you can set the `QUTEMARKS_DB` environment variable:
+```bash
+export QUTEMARKS_DB="/custom/path/to/bookmarks.db"
 ```
 
 ## Setup & Configuration

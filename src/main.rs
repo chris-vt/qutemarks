@@ -8,7 +8,6 @@ use axum::{
 };
 use serde::Deserialize;
 use sqlx::sqlite::{SqliteConnectOptions, SqlitePoolOptions};
-use std::str::FromStr;
 
 mod db;
 mod settings;
@@ -53,12 +52,28 @@ struct AddPinForm {
     title: String,
 }
 
+fn resolve_db_path() -> std::path::PathBuf {
+    if let Ok(path) = std::env::var("QUTEMARKS_DB") {
+        return std::path::PathBuf::from(path);
+    }
+    if let Ok(home) = std::env::var("HOME") {
+        return std::path::PathBuf::from(home).join(".qutemarks").join("bookmarks.db");
+    }
+    std::path::PathBuf::from(".qutemarks").join("bookmarks.db")
+}
+
 #[tokio::main]
 async fn main() -> anyhow::Result<()> {
     tracing_subscriber::fmt::init();
 
-    let db_url = "sqlite://bookmarks.db";
-    let options = SqliteConnectOptions::from_str(db_url)?.create_if_missing(true);
+    let db_path = resolve_db_path();
+    if let Some(parent) = db_path.parent() {
+        std::fs::create_dir_all(parent)?;
+    }
+
+    let options = SqliteConnectOptions::new()
+        .filename(&db_path)
+        .create_if_missing(true);
     let pool = SqlitePoolOptions::new().connect_with(options).await?;
 
     db::init_db(&pool).await?;
