@@ -13,7 +13,7 @@
         a:hover { text-decoration: underline; background: #292e42; }
         
         .layout { display: flex; gap: 30px; }
-        .sidebar { width: 220px; flex-shrink: 0; }
+        .sidebar { width: 240px; flex-shrink: 0; }
         .main-content { flex-grow: 1; min-width: 0; }
         
         .search-bar { 
@@ -24,12 +24,19 @@
         .tags-pane {
             background: #24283b; padding: 15px; border-radius: 4px; border: 1px solid #414868;
         }
-        .tags-pane h3 { margin-top: 0; color: #c0caf5; font-size: 1.1em; }
+        .tags-pane h3 { margin-top: 0; color: #c0caf5; font-size: 1.1em; display: flex; justify-content: space-between; align-items: center; }
         .tag-pill {
-            display: inline-block; background: #414868; color: #c0caf5; padding: 4px 8px;
+            display: inline-flex; align-items: center; gap: 6px; background: #414868; color: #c0caf5; padding: 4px 8px;
             border-radius: 12px; font-size: 0.85em; margin: 0 4px 6px 0; cursor: pointer; user-select: none;
+            transition: all 0.15s ease;
         }
-        .tag-pill.active { background: #7aa2f7; color: #1a1b26; }
+        .tag-pill.active { background: #7aa2f7; color: #1a1b26; font-weight: bold; }
+        .tag-count {
+            font-size: 0.75em; opacity: 0.85; background: rgba(0,0,0,0.25); padding: 1px 5px; border-radius: 8px;
+        }
+        .tag-pill.active .tag-count {
+            background: rgba(0,0,0,0.3); color: #1a1b26; font-weight: bold;
+        }
         
         .untagged-pill {
             background: #1f2335; border: 1px solid #3b4261; color: #7aa2f7; font-weight: bold;
@@ -39,10 +46,16 @@
         .bookmark { 
             background: #24283b; padding: 12px 15px; margin-bottom: 12px; 
             border-radius: 4px; border-left: 4px solid #bb9af7; 
-            display: grid; grid-template-columns: 2.25fr 4fr 1.5fr 80px; gap: 20px; align-items: start;
-            height: 88px; overflow: hidden; box-sizing: border-box; border-right: 1px solid #414868; border-top: 1px solid #414868; border-bottom: 1px solid #414868;
+            display: grid; grid-template-columns: 32px 2.25fr 4fr 1.5fr 80px; gap: 15px; align-items: start;
+            min-height: 88px; box-sizing: border-box; border-right: 1px solid #414868; border-top: 1px solid #414868; border-bottom: 1px solid #414868;
+            transition: background 0.15s;
+        }
+        .bookmark.selected {
+            background: #2e344d; border-color: #7aa2f7;
         }
         
+        .col-select { display: flex; align-items: center; justify-content: center; height: 100%; padding-top: 4px; }
+        .col-select input[type="checkbox"] { width: 18px; height: 18px; cursor: pointer; accent-color: #7aa2f7; }
         .col-main { display: flex; flex-direction: column; gap: 6px; overflow: hidden; height: 100%; }
         .col-notes { display: flex; flex-direction: column; overflow: hidden; height: 100%; }
         .col-tags { display: flex; flex-wrap: wrap; gap: 4px; align-content: flex-start; justify-content: flex-start; overflow: hidden; height: 100%; }
@@ -65,13 +78,85 @@
         .bookmark .tag-pill { cursor: default; background: #292e42; font-size: 0.8em; padding: 3px 8px; margin: 0; }
         .bookmark .untagged-pill { background: #1f2335; border: 1px solid #3b4261; color: #565f89; }
         
-        .edit-btn {
+        .edit-btn, .action-btn {
             background: #3b4261; color: #c0caf5; border: none; padding: 6px 16px; border-radius: 4px;
             cursor: pointer; text-decoration: none; font-size: 0.85em; text-align: center;
             transition: background 0.2s; white-space: nowrap;
         }
-        .edit-btn:hover { background: #7aa2f7; color: #1a1b26; text-decoration: none; }
+        .edit-btn:hover, .action-btn:hover { background: #7aa2f7; color: #1a1b26; text-decoration: none; }
         
+        /* Bulk action bar */
+        #bulk-bar {
+            display: none;
+            position: sticky;
+            top: 10px;
+            z-index: 100;
+            background: #1f2335;
+            border: 1px solid #7aa2f7;
+            border-radius: 6px;
+            padding: 10px 18px;
+            margin-bottom: 16px;
+            box-shadow: 0 4px 12px rgba(0,0,0,0.5);
+            align-items: center;
+            justify-content: space-between;
+        }
+        #bulk-bar.visible {
+            display: flex;
+        }
+        .bulk-inputs {
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            flex-grow: 1;
+            margin-left: 20px;
+        }
+        .bulk-tag-input {
+            flex-grow: 1;
+            max-width: 400px;
+            padding: 7px 10px;
+            background: #24283b;
+            color: #c0caf5;
+            border: 1px solid #414868;
+            border-radius: 4px;
+            font-family: monospace;
+        }
+        .btn-override {
+            background: #bb9af7;
+            color: #1a1b26;
+            font-weight: bold;
+            padding: 7px 14px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-override:hover {
+            background: #7aa2f7;
+        }
+        .btn-danger {
+            background: #f7768e;
+            color: #1a1b26;
+            font-weight: bold;
+            padding: 7px 14px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-family: monospace;
+        }
+        .btn-danger:hover {
+            background: #ff9eaf;
+        }
+        .btn-clear-selection {
+            background: transparent;
+            color: #565f89;
+            border: 1px solid #414868;
+            padding: 7px 10px;
+            border-radius: 4px;
+            cursor: pointer;
+        }
+        .btn-clear-selection:hover {
+            color: #c0caf5;
+            border-color: #7aa2f7;
+        }
     </style>
 </head>
 <body>
@@ -80,21 +165,28 @@
     <div class="layout">
         <div class="sidebar">
             <div class="tags-pane">
-                <h3>Tags</h3>
+                <h3>
+                    <span>Tags</span>
+                    <span id="reset-tags" style="font-size: 0.75em; cursor: pointer; color: #565f89; display: none;" title="Clear active tag filters">clear</span>
+                </h3>
                 <div id="filter-tags">
                     {% if has_untagged %}
-                    <div style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #414868;">
-                        <span class="tag-pill untagged-pill" data-tag="untagged">untagged</span>
+                    <div id="untagged-wrapper" style="margin-bottom: 12px; padding-bottom: 12px; border-bottom: 1px solid #414868;">
+                        <span class="tag-pill untagged-pill" data-tag="untagged" data-name="untagged">
+                            untagged <span class="tag-count" id="count-untagged">{{ untagged_count }}</span>
+                        </span>
                     </div>
                     {% endif %}
                     
-                    {% for tag in normal_tags %}
-                    <span class="tag-pill" data-tag="{{ tag }}">{{ tag }}</span>
-                    {% endfor %}
+                    <div id="normal-tags-container">
+                        {% for tag in normal_tags %}
+                        <span class="tag-pill" data-tag="{{ tag.name }}" data-name="{{ tag.name }}">
+                            {{ tag.name }} <span class="tag-count" id="count-{{ tag.name }}">{{ tag.count }}</span>
+                        </span>
+                        {% endfor %}
+                    </div>
                     
-                    {% if !has_untagged && normal_tags.is_empty() %}
-                    <span style="font-size: 0.85em; color: #565f89;">No tags yet.</span>
-                    {% endif %}
+                    <div id="no-tags-msg" style="font-size: 0.85em; color: #565f89; display: none;">No matching tags.</div>
                 </div>
             </div>
             
@@ -104,12 +196,33 @@
         </div>
         
         <div class="main-content">
-            <input type="text" class="search-bar" placeholder="Fuzzy search title or description..." id="search" autofocus>
+            <!-- Bulk action bar -->
+            <div id="bulk-bar">
+                <div>
+                    <strong id="bulk-selected-count">0</strong> item(s) selected
+                </div>
+                <div class="bulk-inputs">
+                    <input type="text" id="bulk-tags-input" class="bulk-tag-input" placeholder="Override tags (comma-separated, e.g. dev, web)">
+                    <button id="bulk-override-btn" class="btn-override">Override Tags</button>
+                    <button id="bulk-delete-btn" class="btn-danger">Delete Selected</button>
+                    <button id="bulk-clear-btn" class="btn-clear-selection">Deselect All</button>
+                </div>
+            </div>
+
+            <div style="display: flex; gap: 10px; margin-bottom: 20px;">
+                <input type="text" class="search-bar" style="margin-bottom: 0;" placeholder="Fuzzy search title or description..." id="search" autofocus>
+                <button id="select-all-visible" class="action-btn" title="Select or deselect all visible bookmarks">Select All</button>
+            </div>
             
             <div id="bookmarks-list">
                 {% for b in bookmarks %}
-                <div class="bookmark search-target" data-tags="{{ b.tags|join(",") }}" {% for tag in b.tags %}{% if tag.starts_with("@") %}style="display: none;"{% endif %}{% endfor %}>
+                <div class="bookmark search-target" data-id="{{ b.id }}" data-tags="{{ b.tags|join(",") }}">
                     
+                    <!-- Column 0: Selection Checkbox -->
+                    <div class="col-select">
+                        <input type="checkbox" class="bookmark-select" data-id="{{ b.id }}">
+                    </div>
+
                     <!-- Column 1: Title and URL -->
                     <div class="col-main">
                         <div class="title"><a href="{{ b.url }}">{{ b.title }}</a></div>
@@ -154,41 +267,254 @@
 
     <script>
         document.addEventListener('keydown', e => {
-            if (e.key === '/' && document.activeElement.id !== 'search') {
+            if (e.key === '/' && document.activeElement.id !== 'search' && document.activeElement.id !== 'bulk-tags-input') {
                 e.preventDefault(); document.getElementById('search').focus();
             }
         });
 
         const searchInput = document.getElementById('search');
-        const bookmarks = document.querySelectorAll('.bookmark');
-        const filterPills = document.querySelectorAll('#filter-tags .tag-pill');
-        let activeTags = new Set();
+        const bookmarks = Array.from(document.querySelectorAll('.bookmark'));
+        const filterPills = Array.from(document.querySelectorAll('#filter-tags .tag-pill'));
+        const resetTagsBtn = document.getElementById('reset-tags');
+        const untaggedWrapper = document.getElementById('untagged-wrapper');
+        const normalTagsContainer = document.getElementById('normal-tags-container');
+        const noTagsMsg = document.getElementById('no-tags-msg');
+        
+        // Multi-select & Bulk Modification elements
+        const bulkBar = document.getElementById('bulk-bar');
+        const bulkCountEl = document.getElementById('bulk-selected-count');
+        const bulkTagsInput = document.getElementById('bulk-tags-input');
+        const bulkOverrideBtn = document.getElementById('bulk-override-btn');
+        const bulkDeleteBtn = document.getElementById('bulk-delete-btn');
+        const bulkClearBtn = document.getElementById('bulk-clear-btn');
+        const selectAllVisibleBtn = document.getElementById('select-all-visible');
 
-        function filterBookmarks() {
-            const term = searchInput.value.toLowerCase();
-            
-            bookmarks.forEach(b => {
-                const titleText = b.querySelector('.col-main').innerText.toLowerCase();
-                const notesEl = b.querySelector('.col-notes');
-                const notesText = notesEl ? notesEl.innerText.toLowerCase() : "";
-                const text = titleText + " " + notesText;
-                
-                const bTags = b.getAttribute('data-tags').split(',');
-                
-                const matchesText = text.includes(term);
-                
-                // Normal tag matching: must have all active tags
-                const matchesNormalTags = activeTags.size === 0 || Array.from(activeTags).every(t => bTags.includes(t));
-                
-                // Hidden tag matching: if the bookmark has any tag starting with '@', 
-                // that specific tag MUST be actively selected to show the bookmark.
-                const hasUnselectedHiddenTag = bTags.some(t => t.startsWith('@') && !activeTags.has(t));
-                
-                b.style.display = (matchesText && matchesNormalTags && !hasUnselectedHiddenTag) ? 'grid' : 'none';
+        let activeTags = new Set();
+        let selectedBookmarkIds = new Set();
+
+        // Parse tags per bookmark
+        const bookmarkData = bookmarks.map(el => {
+            const rawTags = el.getAttribute('data-tags') || '';
+            const tags = rawTags.split(',').map(t => t.trim()).filter(t => t.length > 0);
+            const titleText = el.querySelector('.col-main') ? el.querySelector('.col-main').innerText.toLowerCase() : '';
+            const notesEl = el.querySelector('.col-notes');
+            const notesText = notesEl ? notesEl.innerText.toLowerCase() : '';
+            const fullText = titleText + ' ' + notesText;
+            const checkbox = el.querySelector('.bookmark-select');
+            const id = parseInt(el.getAttribute('data-id'), 10);
+            return {
+                el,
+                id,
+                tags,
+                hasPrivateTag: tags.some(t => t.startsWith('@')),
+                privateTags: tags.filter(t => t.startsWith('@')),
+                fullText,
+                checkbox
+            };
+        });
+
+        function updateSelectionUI() {
+            if (selectedBookmarkIds.size > 0) {
+                bulkBar.classList.add('visible');
+                bulkCountEl.textContent = selectedBookmarkIds.size;
+            } else {
+                bulkBar.classList.remove('visible');
+            }
+
+            bookmarkData.forEach(item => {
+                const isSelected = selectedBookmarkIds.has(item.id);
+                item.checkbox.checked = isSelected;
+                if (isSelected) {
+                    item.el.classList.add('selected');
+                } else {
+                    item.el.classList.remove('selected');
+                }
             });
         }
 
-        searchInput.addEventListener('input', filterBookmarks);
+        bookmarkData.forEach(item => {
+            item.checkbox.addEventListener('change', e => {
+                if (e.target.checked) {
+                    selectedBookmarkIds.add(item.id);
+                } else {
+                    selectedBookmarkIds.delete(item.id);
+                }
+                updateSelectionUI();
+            });
+        });
+
+        selectAllVisibleBtn.addEventListener('click', () => {
+            const visibleItems = bookmarkData.filter(item => item.el.style.display !== 'none');
+            const allVisibleSelected = visibleItems.length > 0 && visibleItems.every(item => selectedBookmarkIds.has(item.id));
+            
+            if (allVisibleSelected) {
+                visibleItems.forEach(item => selectedBookmarkIds.delete(item.id));
+            } else {
+                visibleItems.forEach(item => selectedBookmarkIds.add(item.id));
+            }
+            updateSelectionUI();
+        });
+
+        bulkClearBtn.addEventListener('click', () => {
+            selectedBookmarkIds.clear();
+            updateSelectionUI();
+        });
+
+        bulkOverrideBtn.addEventListener('click', async () => {
+            if (selectedBookmarkIds.size === 0) return;
+            const newTags = bulkTagsInput.value;
+            const confirmMsg = `Override tags for ${selectedBookmarkIds.size} bookmark(s) with: "${newTags}"?`;
+            if (!confirm(confirmMsg)) return;
+
+            try {
+                const response = await fetch('/api/bookmarks/bulk-tags', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        bookmark_ids: Array.from(selectedBookmarkIds),
+                        tags: newTags
+                    })
+                });
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Failed to update tags: ' + (await response.text()));
+                }
+            } catch (err) {
+                alert('Error updating tags: ' + err);
+            }
+        });
+
+        bulkDeleteBtn.addEventListener('click', async () => {
+            if (selectedBookmarkIds.size === 0) return;
+            const confirmMsg = `Are you sure you want to delete ${selectedBookmarkIds.size} bookmark(s)?`;
+            if (!confirm(confirmMsg)) return;
+
+            try {
+                const response = await fetch('/api/bookmarks/bulk-delete', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({
+                        bookmark_ids: Array.from(selectedBookmarkIds)
+                    })
+                });
+                if (response.ok) {
+                    window.location.reload();
+                } else {
+                    alert('Failed to delete bookmarks: ' + (await response.text()));
+                }
+            } catch (err) {
+                alert('Error deleting bookmarks: ' + err);
+            }
+        });
+
+        function filterAndSubfilter() {
+            const term = searchInput.value.toLowerCase().trim();
+            resetTagsBtn.style.display = activeTags.size > 0 ? 'inline' : 'none';
+
+            // 1. Filter bookmarks
+            // A bookmark is visible if:
+            // - matches search term
+            // - contains ALL active normal tags
+            // - if bookmark has ANY private tag '@...', at least one of its private tags must be actively selected
+            const matchingBookmarks = [];
+            bookmarkData.forEach(item => {
+                const matchesText = !term || item.fullText.includes(term);
+                const matchesActiveTags = activeTags.size === 0 || Array.from(activeTags).every(t => item.tags.includes(t));
+                const hasUnselectedPrivate = item.hasPrivateTag && !item.privateTags.some(pt => activeTags.has(pt));
+                
+                const isVisible = matchesText && matchesActiveTags && !hasUnselectedPrivate;
+                item.el.style.display = isVisible ? 'grid' : 'none';
+                if (isVisible) {
+                    matchingBookmarks.push(item);
+                }
+            });
+
+            // 2. Compute co-occurrence counts for tags from currently matching bookmarks
+            // Rule: If a tag is on a private bookmark, it should not show up in the tag panel unless that private tag is selected.
+            // When calculating applicable subtags:
+            // Collect all tags present on the visible bookmarks.
+            const applicableTagCounts = new Map();
+            matchingBookmarks.forEach(item => {
+                item.tags.forEach(t => {
+                    applicableTagCounts.set(t, (applicableTagCounts.get(t) || 0) + 1);
+                });
+            });
+
+            // Check if any private tags are in applicable bookmarks or among all bookmarks
+            // Private tags themselves should be visible if matching search (or always visible in sidebar as top-level filters)
+            // But subtags belonging purely to private bookmarks must not show unless the private tag is selected.
+            // Since matchingBookmarks ALREADY filters out bookmarks with unselected private tags,
+            // applicableTagCounts naturally only includes subtags of active/selected private bookmarks!
+            
+            // If activeTags is empty, we must also ensure private-only subtags do not appear in applicableTagCounts.
+            // Let's verify: Any bookmark with unselected @ tag was excluded from matchingBookmarks,
+            // so applicableTagCounts only counts tags present on PUBLIC matching bookmarks (plus selected private ones).
+            // What about the @ tags themselves? The @ tags can be displayed in sidebar so the user CAN select them!
+            bookmarkData.forEach(item => {
+                if (item.hasPrivateTag) {
+                    // Check if this bookmark matches current search and active non-private filters
+                    const matchesText = !term || item.fullText.includes(term);
+                    const matchesActiveTags = activeTags.size === 0 || Array.from(activeTags).every(t => item.tags.includes(t));
+                    if (matchesText && matchesActiveTags) {
+                        item.privateTags.forEach(pt => {
+                            applicableTagCounts.set(pt, (applicableTagCounts.get(pt) || 0) + 1);
+                        });
+                    }
+                }
+            });
+
+            // 3. Update Sidebar Tags
+            let visibleNormalTags = 0;
+            filterPills.forEach(pill => {
+                const tag = pill.getAttribute('data-tag');
+                const isUntagged = tag === 'untagged';
+                const count = applicableTagCounts.get(tag) || 0;
+                const countEl = pill.querySelector('.tag-count');
+                
+                if (countEl) {
+                    countEl.textContent = count;
+                }
+
+                const isActive = activeTags.has(tag);
+                // Subfiltering rule:
+                // Show tag if it's active OR if count > 0
+                if (isActive || count > 0) {
+                    pill.style.display = 'inline-flex';
+                    if (!isUntagged) visibleNormalTags++;
+                } else {
+                    pill.style.display = 'none';
+                }
+            });
+
+            // Sort visible tags in normalTagsContainer by count descending
+            const pillElements = Array.from(normalTagsContainer.querySelectorAll('.tag-pill'));
+            pillElements.sort((a, b) => {
+                const countA = parseInt(a.querySelector('.tag-count').textContent, 10) || 0;
+                const countB = parseInt(b.querySelector('.tag-count').textContent, 10) || 0;
+                if (countB !== countA) {
+                    return countB - countA;
+                }
+                return a.getAttribute('data-tag').localeCompare(b.getAttribute('data-tag'));
+            });
+            pillElements.forEach(el => normalTagsContainer.appendChild(el));
+
+            if (untaggedWrapper) {
+                const untaggedPill = untaggedWrapper.querySelector('.tag-pill');
+                const untaggedCount = applicableTagCounts.get('untagged') || 0;
+                if (activeTags.has('untagged') || untaggedCount > 0) {
+                    untaggedWrapper.style.display = 'block';
+                } else {
+                    untaggedWrapper.style.display = 'none';
+                }
+            }
+
+            if (noTagsMsg) {
+                noTagsMsg.style.display = (visibleNormalTags === 0 && (!untaggedWrapper || untaggedWrapper.style.display === 'none')) ? 'block' : 'none';
+            }
+        }
+
+        searchInput.addEventListener('input', filterAndSubfilter);
 
         filterPills.forEach(pill => {
             pill.addEventListener('click', () => {
@@ -200,12 +526,18 @@
                     activeTags.add(tag);
                     pill.classList.add('active');
                 }
-                filterBookmarks();
+                filterAndSubfilter();
             });
         });
+
+        resetTagsBtn.addEventListener('click', () => {
+            activeTags.clear();
+            filterPills.forEach(p => p.classList.remove('active'));
+            filterAndSubfilter();
+        });
         
-        // Run initially to enforce hiding of @ tags on page load
-        filterBookmarks();
+        // Initial execution
+        filterAndSubfilter();
     </script>
 </body>
 </html>

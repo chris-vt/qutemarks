@@ -16,7 +16,8 @@ PAYLOAD=$(cat <<JSON
 JSON
 )
 
-RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d "$PAYLOAD" http://127.0.0.1:8338/api/bookmarks)
+PORT="${QUTEMARKS_PORT:-8338}"
+RESPONSE=$(curl -s -o /dev/null -w "%{http_code}" -X POST -H "Content-Type: application/json" -d "$PAYLOAD" "http://127.0.0.1:$PORT/api/bookmarks")
 
 if [ "$RESPONSE" -eq 201 ]; then
     echo "message-info 'Bookmark saved: $QUTE_TITLE'" >> "$QUTE_FIFO"

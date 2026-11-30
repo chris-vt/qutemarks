@@ -9,11 +9,13 @@ A lightning-fast, local-first bookmark manager designed as a companion for quteb
 - **Seamless Ingestion**: Captures the current page's title and URL directly from qutebrowser via a custom userscript.
 - **Responsive Dashboard**: A minimal, fast, multi-column CSS-grid UI for quickly reading and managing saved links, sorted perfectly alphabetically.
 - **Start / Landing Page**: A customizable, clean new-tab page (`/start`) where you can pin and organize your most frequently visited URLs.
-- **Hidden / Private Tags**: Any tag prefixed with `@` (e.g., `@private`) is strictly hidden from the dashboard and search results by default, and is only revealed when you explicitly select it.
+- **Hidden / Private Tags**: Any tag prefixed with `@` (e.g., `@private`) is strictly hidden from the dashboard and search results by default, and is only revealed when you explicitly select it. Subtags belonging exclusively to private bookmarks remain hidden until their private tag is selected.
+- **Dynamic Subfiltering & Counts**: Tags display occurrence counts and are ordered with the most frequent tags on top. Clicking a tag subfilters the sidebar so only co-present tags remain visible.
+- **Bulk Actions (Tags & Deletion)**: Multi-select bookmarks with checkboxes or "Select All" to batch-override tags or delete multiple bookmarks at once with a confirmation prompt.
 - **Fuzzy Searching**: Instant client-side fuzzy searching across titles, URLs, and notes.
 - **Dynamic Tagging**: Filter bookmarks by tags with a single click. Links stripped of all tags are automatically flagged as `untagged` for easy triaging.
 - **Data Portability & Backups**: Import HTML bookmarks from Chrome/Firefox, export to CSV/HTML, or use the proprietary `.qutemarks` format for perfect, lossless database backups.
-- **Local First**: Powered by an embedded SQLite database. Zero cloud accounts, zero telemetry, full ownership of your data.
+- **Local First & Safe Updates**: Powered by an embedded SQLite database. Upgrading software preserves existing database files without overwriting. Zero cloud accounts, zero telemetry, full ownership of your data.
 
 ## Prerequisites
 
@@ -50,10 +52,17 @@ By default, `qutemarks` stores its SQLite database at:
 ```
 ~/.qutemarks/bookmarks.db
 ```
-The directory and database file are created automatically on first run. If you wish to override the database path, you can set the `QUTEMARKS_DB` environment variable:
-```bash
-export QUTEMARKS_DB="/custom/path/to/bookmarks.db"
-```
+The directory and database file are created automatically on first run. Existing databases are never overwritten during software updates.
+
+You can configure the service using the following environment variables:
+- `QUTEMARKS_DB`: Override the SQLite database path:
+  ```bash
+  export QUTEMARKS_DB="/custom/path/to/bookmarks.db"
+  ```
+- `QUTEMARKS_PORT`: Override the HTTP listening port (defaults to `8338`, useful for testing instances):
+  ```bash
+  export QUTEMARKS_PORT="8339"
+  ```
 
 ## Setup & Configuration
 

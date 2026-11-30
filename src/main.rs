@@ -17,7 +17,8 @@ mod settings;
 struct IndexTemplate {
     bookmarks: Vec<db::Bookmark>,
     has_untagged: bool,
-    normal_tags: Vec<String>,
+    untagged_count: i64,
+    normal_tags: Vec<db::TagCount>,
 }
 
 #[derive(Template)]
@@ -38,6 +39,17 @@ struct EditBookmarkForm {
     title: String,
     tags: String,
     notes: String,
+}
+
+#[derive(Deserialize)]
+struct BulkTagsRequest {
+    bookmark_ids: Vec<i64>,
+    tags: String,
+}
+
+#[derive(Deserialize)]
+struct BulkDeleteRequest {
+    bookmark_ids: Vec<i64>,
 }
 
 #[derive(Template)]
@@ -81,6 +93,8 @@ async fn main() -> anyhow::Result<()> {
     let app = Router::new()
         .route("/", get(index))
         .route("/api/bookmarks", post(create_bookmark))
+        .route("/api/bookmarks/bulk-tags", post(bulk_update_tags))
+        .route("/api/bookmarks/bulk-delete", post(bulk_delete_bookmarks))
         .route("/edit/{id}", get(edit_page))
         .route("/edit/{id}", post(update_bookmark))
         .route("/delete/{id}", post(delete_bookmark))
@@ -96,7 +110,12 @@ async fn main() -> anyhow::Result<()> {
         .route("/settings/delete-all", post(settings::delete_all))
         .with_state(pool);
 
-    let listener = tokio::net::TcpListener::bind("127.0.0.1:8338").await?;
+    let port: u16 = std::env::var("QUTEMARKS_PORT")
+        .ok()
+        .and_then(|p| p.parse().ok())
+        .unwrap_or(8338);
+
+    let listener = tokio::net::TcpListener::bind(("127.0.0.1", port)).await?;
     tracing::info!("listening on {}", listener.local_addr().unwrap());
     axum::serve(listener, app).await?;
 
@@ -105,15 +124,42 @@ async fn main() -> anyhow::Result<()> {
 
 async fn index(State(pool): State<sqlx::SqlitePool>) -> impl IntoResponse {
     let bookmarks = db::get_all_bookmarks(&pool).await.unwrap_or_default();
-    let all_tags = db::get_all_tags(&pool).await.unwrap_or_default();
+    let all_tags = db::get_all_tags_with_counts(&pool).await.unwrap_or_default();
     
-    let has_untagged = all_tags.contains(&"untagged".to_string());
-    let normal_tags = all_tags.into_iter().filter(|t| t != "untagged").collect();
+    let untagged_count = all_tags.iter().find(|t| t.name == "untagged").map(|t| t.count).unwrap_or(0);
+    let has_untagged = untagged_count > 0;
+    let normal_tags = all_tags.into_iter().filter(|t| t.name != "untagged").collect();
     
-    let template = IndexTemplate { bookmarks, has_untagged, normal_tags };
+    let template = IndexTemplate { bookmarks, has_untagged, untagged_count, normal_tags };
     match template.render() {
         Ok(html) => Html(html).into_response(),
         Err(err) => (StatusCode::INTERNAL_SERVER_ERROR, format!("Template error: {}", err)).into_response(),
+    }
+}
+
+async fn bulk_update_tags(
+    State(pool): State<sqlx::SqlitePool>,
+    Json(payload): Json<BulkTagsRequest>,
+) -> Result<impl IntoResponse, (StatusCode, String)> {
+    let tags: Vec<String> = payload.tags
+        .split(',')
+        .map(|s| s.trim().to_string())
+        .filter(|s| !s.is_empty())
+        .collect();
+
+    match db::bulk_update_tags(&pool, &payload.bookmark_ids, &tags).await {
+        Ok(_) => Ok(StatusCode::OK),
+        Err(e) => Err((StatusCode::INTERNAL_SERVER_ERROR, e.to_string())),
+    }
+}
+
+async fn bulk_delete_bookmarks(
+    State(pool): State<sqlx::SqlitePool>,
+    Json(payload): Json<BulkDeleteRequest>,
+) -> Result<impl IntoResponse, (StatusCode, String)> {
+    match db::bulk_delete_bookmarks(&pool, &payload.bookmark_ids).await {
+        Ok(_) => Ok(StatusCode::OK),
+        Err(e) => Err((StatusCode::INTERNAL_SERVER_ERROR, e.to_string())),
     }
 }
 
